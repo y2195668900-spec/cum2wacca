@@ -1,0 +1,28 @@
+# Build artifacts
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.pdb
+publish_out/
+_pkg_stage/
+
+# Packaged binaries & archives
+*.exe
+*.dll
+*.zip
+*.7z
+*.rar
+
+# Local tests referencing external editor binaries
+tests/
+
+# Chart files & logs
+*.c2s
+*.sat
+*.usc
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{2DBC3830-C7E4-4639-AA0F-A23613C2506B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "C2s2Sat.Core", "src\C2s2Sat.Core\C2s2Sat.Core.csproj", "{19F2BBF6-DA06-4619-A56A-16963EF52565}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "C2s2Sat.App", "src\C2s2Sat.App\C2s2Sat.App.csproj", "{F579526B-C631-4098-AADA-B3EEB63465DF}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{19F2BBF6-DA06-4619-A56A-16963EF52565}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{19F2BBF6-DA06-4619-A56A-16963EF52565}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{19F2BBF6-DA06-4619-A56A-16963EF52565}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{19F2BBF6-DA06-4619-A56A-16963EF52565}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F579526B-C631-4098-AADA-B3EEB63465DF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F579526B-C631-4098-AADA-B3EEB63465DF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F579526B-C631-4098-AADA-B3EEB63465DF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F579526B-C631-4098-AADA-B3EEB63465DF}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{19F2BBF6-DA06-4619-A56A-16963EF52565} = {2DBC3830-C7E4-4639-AA0F-A23613C2506B}
+		{F579526B-C631-4098-AADA-B3EEB63465DF} = {2DBC3830-C7E4-4639-AA0F-A23613C2506B}
+	EndGlobalSection
+EndGlobal
