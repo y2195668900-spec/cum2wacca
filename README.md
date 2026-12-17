@@ -46,7 +46,7 @@
 
 ### 方式 1：直接下载便携版（推荐）
 
-1. 前往本仓库的 **[Releases](https://github.com/y2195668900-spec/cum2wacca/releases)** 页面，下载最新的 `c2s2sat_便携版.zip`。
+1. 前往本仓库的 **[Releases](https://github.com/y2195668900-spec/cum2wacca/releases)** 页面，下载最新的 `c2s2sat-win-x64-portable.zip`。
 2. 将压缩包**完整解压**到任意目录（支持中文及空格路径）。
 3. 双击运行目录内的 `c2s2sat.exe`。
    - *提示*：由于可执行文件未进行商业数字签名，首次运行时 Windows Defender SmartScreen 可能弹出拦截提示，点击 **「更多信息 → 仍要运行」** 即可。
