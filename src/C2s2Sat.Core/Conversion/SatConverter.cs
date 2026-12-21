@@ -23,7 +23,8 @@ public static class SatConverter
     {
         var sw = Stopwatch.StartNew();
         options ??= new ConvertOptions();
-        bool sixtyLane = options.SixtyLaneMode;
+        LaneScaleMode scaleMode = options.ScaleMode;
+        bool truncateAtTop = options.TruncateAtTopSeam;
         var report = new ConvertReport
         {
             SourceNoteCount = c2s.Notes.Count
@@ -47,11 +48,19 @@ public static class SatConverter
         // 1) Events: TEMPO & fixed 4/4 METRE
         BuildEvents(c2s, timing, sat);
 
-        // 2) Lane toggles: Opening 32 lower-half lanes (pos 29, size 32) or full 60 lanes (pos 15, size 60)
-        if (sixtyLane)
-            sat.LaneToggles.Add(new SatLaneToggle("X", new SatTimestamp(0, 0), CoordMapper.UpperSeamPos, CoordMapper.WaccaTotalLanes));
-        else
-            sat.LaneToggles.Add(new SatLaneToggle("X", new SatTimestamp(0, 0), CoordMapper.LowerHalfStartPos, 32));
+        // 2) Lane toggles: Opening 32 lower-half lanes (29, 32), 48 lanes (21, 48), or full 60 lanes (15, 60)
+        switch (scaleMode)
+        {
+            case LaneScaleMode.Scale4x60Lane:
+                sat.LaneToggles.Add(new SatLaneToggle("X", new SatTimestamp(0, 0), CoordMapper.UpperSeamPos, CoordMapper.WaccaTotalLanes));
+                break;
+            case LaneScaleMode.Scale3x48Lane:
+                sat.LaneToggles.Add(new SatLaneToggle("X", new SatTimestamp(0, 0), CoordMapper.ThreeXStartPos, 48));
+                break;
+            default:
+                sat.LaneToggles.Add(new SatLaneToggle("X", new SatTimestamp(0, 0), CoordMapper.LowerHalfStartPos, 32));
+                break;
+        }
 
         // 3) Collect CHR positions for Hold/Slide head R-Note detection (without deduplicating stacked taps)
         var chrPositions = new List<(int Tick, int Cell, int Width)>();
@@ -65,7 +74,7 @@ public static class SatConverter
         }
 
         // 4) Holds & Slides (including D-type endpoint Chains)
-        var slideResult = SlideAssembler.Assemble(c2s, timing, chrPositions, sixtyLane, report);
+        var slideResult = SlideAssembler.Assemble(c2s, timing, chrPositions, scaleMode, truncateAtTop, report);
 
         // 5) Air pairing, Tail Snaps, Sky Chains, Trace decoration lines
         var airResult = AirProcessor.Process(c2s, timing, slideResult, options, report);
@@ -85,7 +94,7 @@ public static class SatConverter
                     continue;
                 }
 
-                if (!CoordMapper.TryMapNote(c.Value, w.Value, sixtyLane, out int pos, out int size))
+                if (!CoordMapper.TryMapNote(c.Value, w.Value, scaleMode, truncateAtTop, out int pos, out int size))
                 {
                     report.DiscardedOobDamageCount++;
                     continue;

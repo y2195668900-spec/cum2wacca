@@ -26,7 +26,8 @@ public sealed class MainForm : Form
     private readonly CheckBox _damageCheck;
     private readonly CheckBox _skyChainCheck;
     private readonly CheckBox _speedCheck;
-    private readonly CheckBox _sixtyLaneCheck;
+    private readonly ComboBox _scaleModeCombo;
+    private readonly CheckBox _truncateTopCheck;
     private readonly TextBox _statusBox;
     private readonly Button _openDirButton;
 
@@ -64,7 +65,7 @@ public sealed class MainForm : Form
 
         var subtitleLabel = new Label
         {
-            Text = "支持下半区 32 轨对称映射与 60 轨转制 · 单文件导入与 SaturnEdit (.sat v3) 一键导出",
+            Text = "支持 2× / 3× / 4× 轨宽倍率与 12 点钟截断 · 单文件导入与 SaturnEdit (.sat v3) 一键导出",
             Font = new Font("Microsoft YaHei UI", 8.8f),
             ForeColor = Color.FromArgb(95, 105, 122),
             AutoSize = true,
@@ -220,19 +221,40 @@ public sealed class MainForm : Form
             AutoSize = true,
             Checked = true
         };
-        _sixtyLaneCheck = new CheckBox
+        var lblScaleMode = new Label { Text = "轨宽倍率:", Location = new Point(14, 146), AutoSize = true };
+        _scaleModeCombo = new ComboBox
         {
-            Text = "60轨转制（4倍大小，0-60全轨）",
-            Location = new Point(14, 144),
+            Location = new Point(82, 142),
+            Size = new Size(236, 26),
+            DropDownStyle = ComboBoxStyle.DropDownList
+        };
+        _scaleModeCombo.Items.AddRange(new object[]
+        {
+            "2倍大小（下半区32轨，默认）",
+            "3倍大小（48轨对称）",
+            "4倍大小（60轨转制，0-60全轨）"
+        });
+        _scaleModeCombo.SelectedIndex = 0;
+
+        _truncateTopCheck = new CheckBox
+        {
+            Text = "左右截断（超12点钟部分抛弃）",
+            Location = new Point(330, 145),
             AutoSize = true,
-            Checked = false
+            Checked = false,
+            Enabled = false
+        };
+        _scaleModeCombo.SelectedIndexChanged += (_, _) =>
+        {
+            _truncateTopCheck.Enabled = _scaleModeCombo.SelectedIndex == 2;
         };
 
         _advancedPanel.Controls.AddRange(new Control[]
         {
             lblDiff, _difficultyCombo, lblLevel, _levelBox, lblOffset, _offsetBox,
             lblTitle, _titleBox, lblDesigner, _designerBox,
-            _traceCheck, _damageCheck, _skyChainCheck, _speedCheck, _sixtyLaneCheck
+            _traceCheck, _damageCheck, _skyChainCheck, _speedCheck,
+            lblScaleMode, _scaleModeCombo, _truncateTopCheck
         });
 
         _statusBox = new TextBox
@@ -427,6 +449,14 @@ public sealed class MainForm : Form
         if (dlg.ShowDialog(this) != DialogResult.OK)
             return;
 
+        var scaleMode = _scaleModeCombo.SelectedIndex switch
+        {
+            1 => LaneScaleMode.Scale3x48Lane,
+            2 => LaneScaleMode.Scale4x60Lane,
+            _ => LaneScaleMode.Scale2x32Lane
+        };
+        bool truncateAtTop = scaleMode == LaneScaleMode.Scale4x60Lane && _truncateTopCheck.Checked;
+
         var options = new ConvertOptions
         {
             Difficulty = _difficultyCombo.SelectedItem?.ToString() ?? "EXPERT",
@@ -438,7 +468,8 @@ public sealed class MainForm : Form
             IncludeDamage = _damageCheck.Checked,
             ConvertSkyNotesToChain = _skyChainCheck.Checked,
             RestoreSpeeds = _speedCheck.Checked,
-            SixtyLaneMode = _sixtyLaneCheck.Checked
+            ScaleMode = scaleMode,
+            TruncateAtTopSeam = truncateAtTop
         };
 
         var loadedChart = _loadedChart;
@@ -460,7 +491,12 @@ public sealed class MainForm : Form
             _lastOutputPath = outPath;
             _openDirButton.Enabled = true;
 
-            string modeLabel = options.SixtyLaneMode ? "60轨转制(4×)" : "下半区32轨(2×)";
+            string modeLabel = options.ScaleMode switch
+            {
+                LaneScaleMode.Scale4x60Lane => options.TruncateAtTopSeam ? "60轨转制(4×·12点截断)" : "60轨转制(4×)",
+                LaneScaleMode.Scale3x48Lane => "48轨对称(3×)",
+                _ => "下半区32轨(2×)"
+            };
             _statusBox.Text =
                 $"导出成功 (转换 {result.ElapsedMs} ms / 总耗时 {totalSw.ElapsedMilliseconds} ms) [{modeLabel}]: {outPath}\r\n" +
                 $"总音符: {result.TotalOutputNotes} | 图层: {result.LayerCount} | " +

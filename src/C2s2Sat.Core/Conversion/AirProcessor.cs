@@ -68,7 +68,8 @@ public static class AirProcessor
         ConvertOptions options,
         ConvertReport report)
     {
-        bool sixtyLane = options.SixtyLaneMode;
+        LaneScaleMode scaleMode = options.ScaleMode;
+        bool truncateAtTop = options.TruncateAtTopSeam;
         var groundSingles = new List<(SatNote, int, int, int)>(chart.Notes.Count / 4);
         var tailSnaps = new List<(SatNote, int, int, int)>();
         var skyChains = new List<(SatNote, int, int, int)>();
@@ -121,7 +122,7 @@ public static class AirProcessor
             int cell = cOpt.Value;
             int width = wOpt.Value;
             int t0 = timing.ToGlobalC2sTick(n.Measure, n.Offset);
-            if (!CoordMapper.TryMapNote(cell, width, sixtyLane, out int pos, out int size))
+            if (!CoordMapper.TryMapNote(cell, width, scaleMode, truncateAtTop, out int pos, out int size))
             {
                 report.DiscardedOobOtherCount++;
                 continue;
@@ -185,7 +186,7 @@ public static class AirProcessor
             FindMatchingAirs(airByTick, tail.EndTick, tail.Cell, tail.Width, forHoldTail: true, matchBuf);
             if (matchBuf.Count == 0) continue;
 
-            if (!CoordMapper.TryMapNote(tail.Cell, tail.Width, sixtyLane, out int pos, out int size))
+            if (!CoordMapper.TryMapNote(tail.Cell, tail.Width, scaleMode, truncateAtTop, out int pos, out int size))
                 continue;
 
             bool hasDown = false;
@@ -215,13 +216,13 @@ public static class AirProcessor
         // 4) Sky notes ("天键") -> normal CHAIN
         if (options.ConvertSkyNotesToChain)
         {
-            BuildSkyNoteChains(chart, timing, slides, groundSingles, airEntries, sixtyLane, skyChains);
+            BuildSkyNoteChains(chart, timing, slides, groundSingles, airEntries, scaleMode, truncateAtTop, skyChains);
         }
 
         // 5) Air lines (ALD, ASC, ASD, AHD, AHX) + SLA -> TRACE (size=2, center-aligned, short-line filtered)
         if (options.IncludeTrace)
         {
-            BuildTraces(chart, timing, sixtyLane, traces, report);
+            BuildTraces(chart, timing, scaleMode, truncateAtTop, traces, report);
         }
 
         return new AirProcessResult(groundSingles, tailSnaps, skyChains, traces);
@@ -264,7 +265,8 @@ public static class AirProcessor
         SlideAssemblyResult slides,
         List<(SatNote Note, int Tick, int Cell, int Width)> groundSingles,
         List<AirEntry> airEntries,
-        bool sixtyLane,
+        LaneScaleMode scaleMode,
+        bool truncateAtTop,
         List<(SatNote Note, int Tick, int Cell, int Width)> skyChains)
     {
         var consumedRawNotes = new HashSet<int>(airEntries.Count);
@@ -310,7 +312,7 @@ public static class AirProcessor
             int? c = n.GetInt(0);
             int? w = n.GetInt(1);
             if (c is null || w is null || w <= 0) continue;
-            if (!CoordMapper.TryMapNote(c.Value, w.Value, sixtyLane, out int pos, out int size)) continue;
+            if (!CoordMapper.TryMapNote(c.Value, w.Value, scaleMode, truncateAtTop, out int pos, out int size)) continue;
 
             int t0 = timing.ToGlobalC2sTick(n.Measure, n.Offset);
             if (!hostByTick.TryGetValue(t0, out var set))
@@ -334,7 +336,7 @@ public static class AirProcessor
             if (target is null) continue;
             var (t, cell, width) = target.Value;
 
-            if (!CoordMapper.TryMapNote(cell, width, sixtyLane, out int pos, out int size))
+            if (!CoordMapper.TryMapNote(cell, width, scaleMode, truncateAtTop, out int pos, out int size))
                 continue;
 
             var targetPair = (pos, size);
@@ -437,7 +439,8 @@ public static class AirProcessor
     private static void BuildTraces(
         C2sChart chart,
         TimingMapper timing,
-        bool sixtyLane,
+        LaneScaleMode scaleMode,
+        bool truncateAtTop,
         List<(SatNote Note, int StartTick, int Cell, int Width)> traces,
         ConvertReport report)
     {
@@ -517,16 +520,17 @@ public static class AirProcessor
             }
         }
 
-        EmitChainedTraces(aldSegs, timing, sixtyLane, ignoreColor: false, fixedColor: null, minSpanBeats: 0.0, judgedMinSpanBeats: AirMinBeatSpan, traces, report);
-        EmitChainedTraces(ascAsdSegs, timing, sixtyLane, ignoreColor: true, fixedColor: SatTraceColor.Green, minSpanBeats: AirMinBeatSpan, judgedMinSpanBeats: 0.0, traces, report);
-        EmitChainedTraces(ahdSegs, timing, sixtyLane, ignoreColor: true, fixedColor: SatTraceColor.Green, minSpanBeats: AirMinBeatSpan, judgedMinSpanBeats: 0.0, traces, report);
-        EmitChainedTraces(slaSegs, timing, sixtyLane, ignoreColor: true, fixedColor: SatTraceColor.Sky, minSpanBeats: AirMinBeatSpan, judgedMinSpanBeats: 0.0, traces, report);
+        EmitChainedTraces(aldSegs, timing, scaleMode, truncateAtTop, ignoreColor: false, fixedColor: null, minSpanBeats: 0.0, judgedMinSpanBeats: AirMinBeatSpan, traces, report);
+        EmitChainedTraces(ascAsdSegs, timing, scaleMode, truncateAtTop, ignoreColor: true, fixedColor: SatTraceColor.Green, minSpanBeats: AirMinBeatSpan, judgedMinSpanBeats: 0.0, traces, report);
+        EmitChainedTraces(ahdSegs, timing, scaleMode, truncateAtTop, ignoreColor: true, fixedColor: SatTraceColor.Green, minSpanBeats: AirMinBeatSpan, judgedMinSpanBeats: 0.0, traces, report);
+        EmitChainedTraces(slaSegs, timing, scaleMode, truncateAtTop, ignoreColor: true, fixedColor: SatTraceColor.Sky, minSpanBeats: AirMinBeatSpan, judgedMinSpanBeats: 0.0, traces, report);
     }
 
     private static void EmitChainedTraces(
         List<TraceSeg> segs,
         TimingMapper timing,
-        bool sixtyLane,
+        LaneScaleMode scaleMode,
+        bool truncateAtTop,
         bool ignoreColor,
         SatTraceColor? fixedColor,
         double minSpanBeats,
@@ -633,7 +637,7 @@ public static class AirProcessor
                 var points = new List<SatPoint>(chain.Count + 1);
                 bool valid = true;
 
-                if (!CoordMapper.TryMapTraceCenter(chain[0].Sc, chain[0].Sw, sixtyLane, out int p0Pos, out int p0Size))
+                if (!CoordMapper.TryMapTraceCenter(chain[0].Sc, chain[0].Sw, scaleMode, truncateAtTop, out int p0Pos, out int p0Size))
                     valid = false;
                 else
                     points.Add(new SatPoint(timing.ToSatTimestamp(chain[0].T0), p0Pos, p0Size, SatHoldPointRenderType.Visible));
@@ -643,7 +647,7 @@ public static class AirProcessor
                     for (int k = 0; k < chain.Count; k++)
                     {
                         var s = chain[k];
-                        if (!CoordMapper.TryMapTraceCenter(s.Ec, s.Ew, sixtyLane, out int epPos, out int epSize))
+                        if (!CoordMapper.TryMapTraceCenter(s.Ec, s.Ew, scaleMode, truncateAtTop, out int epPos, out int epSize))
                         {
                             valid = false;
                             break;

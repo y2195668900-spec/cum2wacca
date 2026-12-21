@@ -32,7 +32,8 @@ public static class SlideAssembler
         C2sChart chart,
         TimingMapper timing,
         IReadOnlyList<(int Tick, int Cell, int Width)> chrPositions,
-        bool sixtyLaneMode,
+        LaneScaleMode scaleMode,
+        bool truncateAtTopSeam,
         ConvertReport report)
     {
         var holdNotes = new List<(SatNote, int, int, int)>();
@@ -85,7 +86,7 @@ public static class SlideAssembler
             int t0 = timing.ToGlobalC2sTick(n.Measure, n.Offset);
             int t1 = t0 + dur;
 
-            if (!CoordMapper.TryMapNote(cell, width, sixtyLaneMode, out int pos, out int size))
+            if (!CoordMapper.TryMapNote(cell, width, scaleMode, truncateAtTopSeam, out int pos, out int size))
             {
                 report.DiscardedOobOtherCount++;
                 continue;
@@ -199,7 +200,7 @@ public static class SlideAssembler
             var points = new List<SatPoint>(chain.Count + 1);
             bool valid = true;
 
-            if (!CoordMapper.TryMapNote(first.Cell, first.Width, sixtyLaneMode, out int headPos, out int headSize))
+            if (!CoordMapper.TryMapNote(first.Cell, first.Width, scaleMode, truncateAtTopSeam, out int headPos, out int headSize))
             {
                 report.DiscardedOobOtherCount++;
                 continue;
@@ -208,7 +209,7 @@ public static class SlideAssembler
 
             foreach (var seg in chain)
             {
-                if (!CoordMapper.TryMapNote(seg.EndCell, seg.EndWidth, sixtyLaneMode, out int endPos, out int endSize))
+                if (!CoordMapper.TryMapNote(seg.EndCell, seg.EndWidth, scaleMode, truncateAtTopSeam, out int endPos, out int endSize))
                 {
                     valid = false;
                     break;

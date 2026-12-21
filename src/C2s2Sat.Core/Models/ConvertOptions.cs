@@ -1,5 +1,12 @@
 namespace C2s2Sat.Core.Models;
 
+public enum LaneScaleMode
+{
+    Scale2x32Lane = 2,
+    Scale3x48Lane = 3,
+    Scale4x60Lane = 4
+}
+
 public sealed class ConvertOptions
 {
     public string Difficulty { get; set; } = "EXPERT";
@@ -11,7 +18,14 @@ public sealed class ConvertOptions
     public bool IncludeDamage { get; set; } = true;
     public bool ConvertSkyNotesToChain { get; set; } = true;
     public bool RestoreSpeeds { get; set; } = true;
-    public bool SixtyLaneMode { get; set; } = false;
+    public LaneScaleMode ScaleMode { get; set; } = LaneScaleMode.Scale2x32Lane;
+    public bool TruncateAtTopSeam { get; set; } = false;
+
+    public bool SixtyLaneMode
+    {
+        get => ScaleMode == LaneScaleMode.Scale4x60Lane;
+        set => ScaleMode = value ? LaneScaleMode.Scale4x60Lane : LaneScaleMode.Scale2x32Lane;
+    }
 }
 
 public sealed class ConvertReport

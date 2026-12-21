@@ -83,8 +83,32 @@ internal static class Program
                 case "--no-speed":
                     options.RestoreSpeeds = false;
                     break;
+                case "--3x":
+                    options.ScaleMode = LaneScaleMode.Scale3x48Lane;
+                    break;
                 case "--60lane":
-                    options.SixtyLaneMode = true;
+                    options.ScaleMode = LaneScaleMode.Scale4x60Lane;
+                    break;
+                case "--scale":
+                    if (i + 1 >= args.Length) { Console.Error.WriteLine("Missing value after --scale."); return 1; }
+                    switch (args[++i])
+                    {
+                        case "2":
+                            options.ScaleMode = LaneScaleMode.Scale2x32Lane;
+                            break;
+                        case "3":
+                            options.ScaleMode = LaneScaleMode.Scale3x48Lane;
+                            break;
+                        case "4":
+                            options.ScaleMode = LaneScaleMode.Scale4x60Lane;
+                            break;
+                        default:
+                            Console.Error.WriteLine("Invalid value after --scale (expected 2, 3, or 4).");
+                            return 1;
+                    }
+                    break;
+                case "--truncate-top":
+                    options.TruncateAtTopSeam = true;
                     break;
                 default:
                     if (arg.StartsWith('-'))
@@ -130,6 +154,6 @@ internal static class Program
 
     private static void PrintHelp()
     {
-        Console.WriteLine("Usage: c2s2sat.exe <input.c2s> [-o <output.sat>] [--difficulty EXPERT] [--offset 0.0] [--title ...] [--designer ...] [--level ...] [--60lane] [--no-trace] [--no-damage] [--no-sky-chain] [--no-speed]");
+        Console.WriteLine("Usage: c2s2sat.exe <input.c2s> [-o <output.sat>] [--difficulty EXPERT] [--offset 0.0] [--title ...] [--designer ...] [--level ...] [--scale <2|3|4>] [--3x] [--60lane] [--truncate-top] [--no-trace] [--no-damage] [--no-sky-chain] [--no-speed]");
     }
 }
